@@ -7,6 +7,23 @@
 (function () {
   "use strict";
 
+  // ---------- Metin temizleme (dipnot kalıntıları) ----------
+  // Kur'an/meal metninde harfe veya noktalama işaretine bitişik dipnot rakamlarını ("duyur.1", "kerem1",
+  // "dedi.”2") ve köşeli parantezli numaraları ("[608]") ayıklar. Sûre atıfları "(17/İsra, 88)" korunur.
+  // Gösterim, kopyalama/paylaşma ve aramada kullanılır; veri dosyaları da bu kurala göre temizlenmiştir.
+  var FN_LETTERS = "A-Za-z\\u00C7\\u011E\\u0130\\u0131\\u00D6\\u015E\\u00DC\\u00E2\\u00EE\\u00FB\\u00C2\\u00CE\\u00DB\\u00E7\\u011F\\u00F6\\u015F\\u00FC";
+  var FN_GLUED = new RegExp("([" + FN_LETTERS + ".,;!?)\\u2019'\"\\u201D\\u00BB\\u2026`])\\d{1,3}(?![\\d/:]|,\\d)", "g");
+  var FN_DOT = /([.!?\u201D"\u2019])\d{1,3}\.(?=\s|$)/g;
+  var FN_BRACKET = /(?:\s*\[\s*\d+\s*\])+/g;
+  function cleanText(s, book) {
+    if (book !== "kuran" || typeof s !== "string" || !/[\d\[]/.test(s)) return s;
+    var parts = s.split(/(\([^()]*\d+\/[^()]*\))/);
+    for (var i = 0; i < parts.length; i += 2) {
+      parts[i] = parts[i].replace(FN_BRACKET, "").replace(FN_DOT, "$1").replace(FN_GLUED, function (m, p, off, str) { return (/[.,;]/.test(p) && off > 0 && /\d/.test(str.charAt(off - 1))) ? m : p; });
+    }
+    return parts.join("").replace(/ {2,}/g, " ").replace(/\s+([.,;:!?])/g, "$1").trim();
+  }
+
   // ---------- Book registry ----------
   var BOOKS = {
     kuran: { label: "Kur'an", version: "Yüksel", kind: "flat", unitLabel: "sûre", data: window.KURAN_DATA },
@@ -505,7 +522,7 @@
   }
   function shareText(c) {
     var v = BOOKS[c.book].version;
-    return "\u201C" + c.t + "\u201D\n\u2014 " + verseRef(c) + (v ? " \u00B7 " + v : "");
+    return "\u201C" + cleanText(c.t, c.book) + "\u201D\n\u2014 " + verseRef(c) + (v ? " \u00B7 " + v : "");
   }
 
   function showToast(msg) {
@@ -969,7 +986,7 @@
       var vCard = el("div", "verse-day-card");
       vCard.innerHTML =
         '<p class="greeting">- ' + greeting() + "</p>" +
-        '<div class="quote-scroll"><p class="quote">&ldquo;' + escapeHtml(vod.verse.t) + '&rdquo;</p></div>' +
+        '<div class="quote-scroll"><p class="quote">&ldquo;' + escapeHtml(cleanText(vod.verse.t, "kuran")) + '&rdquo;</p></div>' +
         '<div class="ref">KUR\'AN ' + vod.surah.id + ":" + vod.verse.n + " &middot; Edip Yüksel Meali " + ICON.chevRight + "</div>";
       vCard.querySelector(".ref").addEventListener("click", function () {
         go(readUrl("kuran", vod.surah.id, null, vod.verse.n));
@@ -1189,10 +1206,10 @@
       if (isBookmarked(bookKey, unitId, ch || null, v.n)) vEl.classList.add("bookmarked");
       vEl.innerHTML =
         '<div class="num" data-len="' + (chapter.fn ? 1 : verseNumLen(v.n)) + '">' + (chapter.fn ? "&bull;" : verseNumHtml(v.n)) + "</div>" +
-        '<div class="vbody"><div class="text txt-ayet">' + escapeHtml(v.t) + "</div>" +
+        '<div class="vbody"><div class="text txt-ayet">' + escapeHtml(cleanText(v.t, bookKey)) + "</div>" +
         (v.d ? '<div class="verse-note">' + escapeHtml(v.d) + "</div>" : "") + "</div>";
       vEl.addEventListener("click", function () {
-        openVerseSheet({ book: bookKey, unit: unitId, ch: ch || null, n: v.n, t: v.t, title: title, fn: !!chapter.fn, el: vEl });
+        openVerseSheet({ book: bookKey, unit: unitId, ch: ch || null, n: v.n, t: cleanText(v.t, bookKey), title: title, fn: !!chapter.fn, el: vEl });
       });
       if (vi === targetVi) vEl.id = "target-verse";
       block.appendChild(vEl);
@@ -1327,8 +1344,9 @@
       getUnits(bookKey).forEach(function (u) {
         if (book.kind === "flat") {
           u.verses.forEach(function (v) {
-            if (turkishLower(v.t).indexOf(needle) !== -1) {
-              out.push({ book: bookKey, unit: u.id, ch: null, n: v.n, loc: u.name + ", " + v.n, snippet: v.t });
+            var vt = cleanText(v.t, bookKey);
+            if (turkishLower(vt).indexOf(needle) !== -1) {
+              out.push({ book: bookKey, unit: u.id, ch: null, n: v.n, loc: u.name + ", " + v.n, snippet: vt });
             }
           });
         } else {
@@ -1384,7 +1402,7 @@
       }
       if (state.favorites.length) {
         section("Vurgulanan Ayetler", state.favorites, "favorites", function (f) {
-          return '<div class="loc">' + bookTitle(f.book) + " &middot; " + escapeHtml(f.loc) + '</div><div class="snippet">' + escapeHtml(f.snippet) + "</div>";
+          return '<div class="loc">' + bookTitle(f.book) + " &middot; " + escapeHtml(f.loc) + '</div><div class="snippet">' + escapeHtml(cleanText(f.snippet, f.book)) + "</div>";
         }, function (f) { go(readUrl(f.book, f.unit, f.ch, f.n)); });
       }
       if (state.notes.length) {
