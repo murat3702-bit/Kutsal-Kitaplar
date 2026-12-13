@@ -10,20 +10,10 @@ android {
         applicationId "com.mb.dortkitap.app"
         minSdk 26
         targetSdk 34
-        versionCode 2
-        versionName "1.40"
-    }
+        versionCode 3
+        versionName "1.41"
 
-    // Sadece Türkçe (tr) kaynaklarını APK içine dahil et, diğer dilleri çıkar
-    androidResources {
-        localeFilters += ['tr']
-    }
-
-    // Çıktı APK dosyasını sürüm numarasına göre isimlendir (DortKitap-v1.40-release.apk)
-    applicationVariants.all { variant ->
-        variant.outputs.all {
-            outputFileName = "DortKitap-v${defaultConfig.versionName}-${variant.buildType.name}.apk"
-        }
+        resConfigs "tr"
     }
 
     buildFeatures {
@@ -48,17 +38,6 @@ android {
             excludes += '/META-INF/{AL2.0,LGPL2.1}'
         }
     }
-}
-
-// Eski derleme çıktılarını ve APK önbelleğini temizleyen görev
-tasks.register('cleanApkCache', Delete) {
-    delete layout.buildDirectory.dir('outputs/apk')
-    delete layout.buildDirectory.dir('intermediates')
-}
-
-// Her release derlemesinden önce eski APK önbelleğini temizle
-tasks.matching { it.name == 'assembleRelease' }.configureEach {
-    dependsOn 'cleanApkCache'
 }
 
 dependencies {
