@@ -10,8 +10,8 @@ android {
         applicationId "com.mb.dortkitap.app"
         minSdk 26
         targetSdk 34
-        versionCode 3
-        versionName "1.41"
+        versionCode 4
+        versionName "1.42"
 
         resConfigs "tr"
     }
