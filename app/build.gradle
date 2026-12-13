@@ -14,13 +14,27 @@ android {
         versionName "1.40"
     }
 
+    // Sadece Türkçe (tr) kaynaklarını APK içine dahil et, diğer dilleri çıkar
+    androidResources {
+        localeFilters += ['tr']
+    }
+
+    // Çıktı APK dosyasını sürüm numarasına göre isimlendir (DortKitap-v1.40-release.apk)
+    applicationVariants.all { variant ->
+        variant.outputs.all {
+            outputFileName = "DortKitap-v${defaultConfig.versionName}-${variant.buildType.name}.apk"
+        }
+    }
+
     buildFeatures {
         buildConfig true
     }
 
     buildTypes {
         release {
-            minifyEnabled false
+            minifyEnabled true
+            shrinkResources true
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
         }
     }
 
@@ -28,6 +42,23 @@ android {
         sourceCompatibility JavaVersion.VERSION_17
         targetCompatibility JavaVersion.VERSION_17
     }
+
+    packaging {
+        resources {
+            excludes += '/META-INF/{AL2.0,LGPL2.1}'
+        }
+    }
+}
+
+// Eski derleme çıktılarını ve APK önbelleğini temizleyen görev
+tasks.register('cleanApkCache', Delete) {
+    delete layout.buildDirectory.dir('outputs/apk')
+    delete layout.buildDirectory.dir('intermediates')
+}
+
+// Her release derlemesinden önce eski APK önbelleğini temizle
+tasks.matching { it.name == 'assembleRelease' }.configureEach {
+    dependsOn 'cleanApkCache'
 }
 
 dependencies {
