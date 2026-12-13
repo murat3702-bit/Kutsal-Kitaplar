@@ -36,7 +36,7 @@ jobs:
 
     - name: Setup Gradle
       if: github.event_name != 'schedule'
-      uses: gradle/actions/setup-gradle@v4
+      uses: gradle/actions/setup-gradle@v5
       with:
         cache-disabled: true
 
@@ -118,7 +118,7 @@ jobs:
         fi
         git commit -m "Versiyon artırıldı: ${{ steps.version.outputs.new_name }} [skip ci]" || echo "Commit edilecek değişiklik yok"
         git pull --rebase origin "${{ github.ref_name }}" || true
-        git push
+        git push || true
         echo "new_sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
 
     - name: Release Signed APK
